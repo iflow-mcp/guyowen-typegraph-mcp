@@ -124,8 +124,16 @@ export class TsServerClient {
     if (this.child) return;
 
     // Resolve tsserver from the TARGET project's node_modules, not the MCP server's
-    const require = createRequire(path.resolve(this.projectRoot, "package.json"));
-    const tsserverPath = require.resolve("typescript/lib/tsserver.js");
+    // Fallback to MCP server's own node_modules if not found in target project
+    let tsserverPath: string;
+    try {
+      const require = createRequire(path.resolve(this.projectRoot, "package.json"));
+      tsserverPath = require.resolve("typescript/lib/tsserver.js");
+    } catch {
+      // Fallback to MCP server's own node_modules
+      const require = createRequire(import.meta.url);
+      tsserverPath = require.resolve("typescript/lib/tsserver.js");
+    }
 
     log(`Spawning tsserver: ${tsserverPath}`);
     log(`Project root: ${this.projectRoot}`);
